@@ -1,0 +1,42 @@
+services:
+  llmserver:
+    image: ollama/ollama:rocm
+    container_name: webagent-llmserver
+    volumes:
+      - ./data:/root/.ollama
+    restart: always
+
+    devices: 
+      - /dev/kfd
+      - /dev/dri
+    
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:11434/health || exit 1"]
+
+    # command:
+    #   - --verbose
+  
+  vllm:
+    image: vllm/vllm:latest
+    container_name: webagent-vllm
+    volumes:
+      - ./data:/root/.vllm
+    restart: always
+
+    devices: 
+      - /dev/kfd
+      - /dev/dri
+
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:11434/health || exit 1"]
+
+  strands:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: webagent
+    volumes:
+      - ./:/app/
+    depends_on:
+      - llmserver
+    env_file: .env
